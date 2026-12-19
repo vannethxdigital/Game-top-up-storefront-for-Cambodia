@@ -85,6 +85,28 @@ export async function markWebhookProcessedRedis(
   }
 }
 
+export async function getWebhookCacheStats(): Promise<{ totalEntries: number }> {
+  if (!isRedisConfigured()) {
+    return { totalEntries: 0 };
+  }
+
+  try {
+    const redis = getRedisClient();
+    let totalEntries = 0;
+    let cursor = "0";
+    do {
+      const [nextCursor, keys] = await redis.scan(cursor, { match: `${CACHE_KEY_PREFIX}*`, count: 100 });
+      cursor = typeof nextCursor === "number" ? String(nextCursor) : nextCursor;
+      totalEntries += keys.length;
+    } while (cursor !== "0");
+    return { totalEntries };
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    log.warn("Webhook cache stats unavailable", { error: errMsg });
+    return { totalEntries: 0 };
+  }
+}
+
 export async function tryMarkWebhookProcessed(
   payloadHash: string,
   orderId: string,

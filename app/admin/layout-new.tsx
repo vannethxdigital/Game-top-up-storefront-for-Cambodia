@@ -65,7 +65,7 @@ export default async function AdminLayout({
     if (!acc[item.section]) {
       acc[item.section] = [];
     }
-    acc[item.section].push(item);
+    (acc[item.section] as typeof menuItems).push(item);
     return acc;
   }, {} as Record<string, typeof menuItems>);
 
